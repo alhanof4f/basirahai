@@ -3,29 +3,65 @@ import os
 import sys
 import json
 import numpy as np
+import gdown
 from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing import image
 
 # =========================
-# تحديد مسار النموذج بشكل صريح
+# تحديد المسارات
 # =========================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "model",
-    "vgg16_asd_model.h5"
+# يدعم ENV لو موجودة (Railway) + fallback محلي
+MODEL_PATH = os.getenv(
+    "MODEL_PATH",
+    os.path.join(BASE_DIR, "model", "vgg16_asd_model.h5")
 )
+
+MODEL_URL = os.getenv("MODEL_URL")
 
 print("AI FILE:", __file__)
 print("MODEL PATH:", MODEL_PATH)
 print("MODEL EXISTS:", os.path.exists(MODEL_PATH))
 
 # =========================
+# تحميل المودل إذا غير موجود
+# =========================
+def ensure_model_exists():
+    if os.path.exists(MODEL_PATH):
+        print("✅ Model already exists")
+        return
+
+    if not MODEL_URL:
+        print(json.dumps({
+            "success": False,
+            "error": "MODEL_URL is not set and model file does not exist"
+        }))
+        sys.exit(1)
+
+    os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+
+    print("⬇️ Downloading model from Google Drive...")
+    gdown.download(MODEL_URL, MODEL_PATH, quiet=False)
+
+    if not os.path.exists(MODEL_PATH):
+        print(json.dumps({
+            "success": False,
+            "error": "Model download failed"
+        }))
+        sys.exit(1)
+
+    print("🎉 Model downloaded successfully")
+
+
+# =========================
 # تحميل النموذج
 # =========================
 try:
+    ensure_model_exists()
+    print("🚀 Loading model...")
     model = load_model(MODEL_PATH)
+    print("✅ Model loaded successfully")
 except Exception as e:
     print(json.dumps({
         "success": False,
