@@ -23,20 +23,19 @@ def root():
 
 
 # =========================
-# Run AI Inference (FILES)
+# Run AI Inference
 # =========================
 @app.post("/analyze")
 async def analyze(
     frames: List[UploadFile] = File(...),
     test_id: Optional[str] = None,
 ):
-    if not frames or len(frames) == 0:
+    if not frames:
         raise HTTPException(
             status_code=400,
             detail="No frames uploaded"
         )
 
-    # مجلد مؤقت لكل طلب
     request_id = test_id or str(uuid.uuid4())
     frames_dir = os.path.join(TEMP_DIR, request_id)
 
@@ -65,6 +64,4 @@ async def analyze(
         )
 
     finally:
-        # تنظيف الملفات
-        if os.path.exists(frames_dir):
-            shutil.rmtree(frames_dir, ignore_errors=True)
+        shutil.rmtree(frames_dir, ignore_errors=True)
